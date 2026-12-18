@@ -2,111 +2,136 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minesweeper – Jonnie's Game Room</title>
 <style>
+@font-face{font-family:"Knewave";font-weight:400;font-display:swap;src:url("fonts/knewave-400-latin.woff2") format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:400;font-display:swap;src:url("fonts/barlow-semi-condensed-400-latin.woff2") format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:600;font-display:swap;src:url("fonts/barlow-semi-condensed-600-latin.woff2") format("woff2")}
+@font-face{font-family:"Barlow Semi Condensed";font-weight:700;font-display:swap;src:url("fonts/barlow-semi-condensed-700-latin.woff2") format("woff2")}
+/* Colors come from the podcast logo: angry red, annoyed orange, amused green, on black */
 :root{
-  --bg1:#0b1020; --bg2:#141b34; --panel:rgba(255,255,255,.06); --line:rgba(255,255,255,.1);
-  --text:#e8ecff; --muted:#8e98c4; --accent:#7c5cff; --accent2:#22d3ee;
-  --cell:32px;
+  --bg:#121010; --panel:#231f1d; --line:#4a423d; --text:#f4efe6; --muted:#bdb2a6;
+  --red:#d2261f; --orange:#f0a92e; --green:#7db135; --cell:32px;
+  --flag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 3h3v26H9z' fill='%23f4efe6'/%3E%3Cpath d='M12 4 27 10.5 12 17Z' fill='%23e5352b'/%3E%3Cpath d='M5 27h11v3H5z' fill='%23f4efe6'/%3E%3C/svg%3E"); --wrong:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 3h3v26H9z' fill='%23f4efe6'/%3E%3Cpath d='M12 4 27 10.5 12 17Z' fill='%23e5352b'/%3E%3Cpath d='M5 27h11v3H5z' fill='%23f4efe6'/%3E%3Cpath d='M4 4 28 28M28 4 4 28' stroke='%230e0d0c' stroke-width='7'/%3E%3Cpath d='M4 4 28 28M28 4 4 28' stroke='%23f0a92e' stroke-width='3.5'/%3E%3C/svg%3E"); --mine:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2v28M2 16h28M6 6l20 20M26 6 6 26' stroke='%230e0d0c' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%230e0d0c'/%3E%3Ccircle cx='12.8' cy='12.8' r='2.6' fill='%23f4efe6'/%3E%3C/svg%3E");
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
-  background:radial-gradient(1200px 600px at 20% -10%,#2a1f6b 0%,transparent 60%),radial-gradient(900px 500px at 110% 10%,#0e4a5c 0%,transparent 55%),linear-gradient(180deg,var(--bg1),var(--bg2));
-  background-attachment:fixed;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.wrap{max-width:1400px;margin:0 auto;padding:10px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:14px}
-.top{width:100%;display:flex;justify-content:space-between;align-items:center}
-.back{color:var(--muted);text-decoration:none;font-size:14px}
+html,body{margin:0;height:100%}
+body{font-family:"Barlow Semi Condensed",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:var(--bg);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+/* The board takes whatever room is left, so the buttons always stay on screen */
+.wrap{max-width:1400px;margin:0 auto;height:100vh;height:100dvh;padding:10px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.top{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.back{color:var(--muted);text-decoration:none;font-size:15px;padding:6px 0}
 .back:hover{color:var(--text)}
-h1{margin:0;font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:.02em;
-  background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.levels{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:999px;border:1px solid var(--line)}
-.levels button{font:inherit;font-size:14px;font-weight:650;border:none;background:transparent;color:var(--muted);padding:8px 16px;border-radius:999px;cursor:pointer}
-.levels button.on{background:linear-gradient(135deg,var(--accent),#5b8cff);color:#fff;box-shadow:0 4px 14px rgba(124,92,255,.45)}
-.hud{display:flex;align-items:center;gap:10px}
-.stat{min-width:92px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-variant-numeric:tabular-nums;font-size:20px;font-weight:750}
-.stat small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.face{width:58px;height:58px;border-radius:18px;border:1px solid var(--line);background:var(--panel);font-size:30px;cursor:pointer;transition:transform .1s}
+.back:last-child{text-align:right}
+h1{margin:0;font:400 clamp(25px,6vw,44px)/1.1 "Knewave",system-ui,sans-serif;color:var(--orange)}
+.levels{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:10px}
+.levels button{font-size:16px;font-weight:600;border:none;background:transparent;color:var(--muted);padding:7px 16px;border-radius:7px;cursor:pointer}
+.levels button:hover{color:var(--text)}
+.levels button.on{background:var(--orange);color:#17120a;font-weight:700}
+.hud{display:flex;align-items:center;gap:14px}
+.stat{min-width:78px;text-align:center;font-variant-numeric:tabular-nums;font-size:26px;line-height:1.05;font-weight:700}
+.stat small{display:block;font-size:14px;color:var(--muted);font-weight:600}
+.face{width:56px;height:56px;border-radius:50%;border:none;background:none;padding:0;cursor:pointer;transition:transform .1s}
+.face svg{display:block;width:100%;height:100%}
 .face:active{transform:scale(.92)}
-.boardwrap{max-width:100%;overflow:auto;padding:4px;border-radius:18px}
-#board{display:grid;gap:0;border-radius:12px;overflow:hidden;background:#10162e url(photo.jpg?v=2) 50% 50%/cover no-repeat;box-shadow:0 0 0 6px rgba(255,255,255,.08),0 20px 50px rgba(0,0,0,.5);touch-action:manipulation;margin:6px}
-.c{width:var(--cell);height:var(--cell);border-radius:0;border:none;padding:0;display:grid;place-items:center;
-  font:800 calc(var(--cell)*.52)/1 system-ui,-apple-system,sans-serif;cursor:pointer;color:transparent;
-  background:linear-gradient(145deg,#3a4677,#2a3360);box-shadow:inset 0 0 0 1px #10162e,inset 0 2px 0 rgba(255,255,255,.16);transition:background .5s,box-shadow .5s,color .5s,transform .08s}
-.c:hover:not(.o){background:linear-gradient(145deg,#4a5893,#333e74)}
+.boardwrap{flex:1;min-height:150px;width:100%;display:flex;overflow:auto;overscroll-behavior:contain}
+#board{display:grid;flex:none;margin:auto;border:3px solid #4a423d;border-radius:6px;overflow:hidden;background:#0c0b0a url(photo.jpg?v=2) 50% 50%/cover no-repeat;touch-action:manipulation}
+.c{width:var(--cell);height:var(--cell);border:none;border-radius:0;padding:0;display:grid;place-items:center;
+  font:700 calc(var(--cell)*.64)/1 "Barlow Semi Condensed",system-ui,sans-serif;cursor:pointer;color:transparent;
+  background:#5b514a;box-shadow:inset 0 0 0 1px #2a2522,inset 0 2px 0 1px #7a6e65;transition:background .5s,box-shadow .5s,color .5s,transform .08s}
+.c:hover:not(.o){background:#6b6057}
 .c.press{transform:scale(.9)}
-.c.o{background:transparent;box-shadow:none;cursor:default;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8)}
-.c.o.num{background:radial-gradient(circle,rgba(10,14,30,.6) 0 36%,transparent 38%)}
-#board.won .c{background:transparent!important;box-shadow:none!important;color:transparent!important;text-shadow:none!important}
-#board.won .c::after{opacity:0;transition:opacity .5s}
-.c.f{color:#fff}
-.c.f::after{content:"🚩";font-size:calc(var(--cell)*.5);animation:plant .2s ease-out}
+/* Opened squares dim the logo: lightly where empty, strongly behind a number */
+.c.o{background:rgba(12,11,10,.5);box-shadow:none;cursor:default}
+.c.o.num{background:rgba(12,11,10,.86);box-shadow:inset 0 0 0 .5px rgba(244,239,230,.16);cursor:pointer}
+.c::after{width:66%;height:66%;background:center/contain no-repeat}
+.c.f::after,.c.safe::after{content:"";background-image:var(--flag)}
+.c.f::after{animation:plant .2s ease-out}
 @keyframes plant{0%{transform:translateY(-6px) scale(1.4)}100%{transform:none}}
-.n1{color:#60a5fa!important}.n2{color:#34d399!important}.n3{color:#f87171!important}.n4{color:#a78bfa!important}
-.n5{color:#fb923c!important}.n6{color:#22d3ee!important}.n7{color:#f472b6!important}.n8{color:#e5e7eb!important}
-.c.mine{background:radial-gradient(circle,#ff5d73 0%,#7a1530 75%);color:#fff;animation:boom .35s ease-out}
-.c.mine::after{content:"💣";font-size:calc(var(--cell)*.55)}
-.c.hit{background:radial-gradient(circle,#ffd166 0%,#ff2d55 70%);box-shadow:0 0 22px #ff2d55}
-.c.wrong{background:linear-gradient(145deg,#3a4677,#2a3360)}
-.c.wrong::after{content:"❌";font-size:calc(var(--cell)*.45)}
-.c.safe{background:linear-gradient(145deg,#1f8f6a,#15674e)}
-.c.safe::after{content:"🚩";font-size:calc(var(--cell)*.5)}
+.n1{color:#6db9ff!important}.n2{color:#9bd24b!important}.n3{color:#ff6f61!important}.n4{color:#cfa6ff!important}
+.n5{color:#ffb73d!important}.n6{color:#4fdcc6!important}.n7{color:#ff9ed2!important}.n8{color:#fff!important}
+.c.mine{background:#a8423a;animation:boom .35s ease-out}
+.c.mine::after{content:"";background-image:var(--mine);width:76%;height:76%}
+.c.hit{background:var(--orange)}
+.c.wrong::after{content:"";background-image:var(--wrong)}
+.c.safe{background:#4c6d20}
+#board.won .c{background:transparent!important;box-shadow:none!important;color:transparent!important;cursor:default}
+#board.won .c::after{opacity:0;transition:opacity .5s}
+#board.won{background-size:contain}
 @keyframes boom{0%{transform:scale(1.5)}100%{transform:scale(1)}}
 .shake{animation:shake .4s}
 @keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-.mode{display:flex;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:5px}
-.mode button{font:inherit;font-size:16px;font-weight:700;border:none;background:transparent;color:var(--muted);padding:12px 22px;border-radius:12px;cursor:pointer}
-.mode button.on{background:rgba(255,255,255,.12);color:#fff}
-.tip{color:var(--muted);font-size:13.5px;text-align:center;max-width:520px;line-height:1.45}
-.best{color:var(--muted);font-size:13.5px}
-.best b{color:var(--text)}
-#overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,20,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:5;padding:16px}
+/* Bottom dock: Dig / Flag while playing, the result when the game ends */
+.dock{min-height:56px;display:flex;align-items:center;justify-content:center}
+.mode{display:flex;gap:4px;background:var(--panel);border-radius:12px;padding:4px}
+.mode button{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:700;border:none;background:transparent;color:var(--muted);padding:12px 24px;border-radius:9px;cursor:pointer}
+.mode button.on{background:var(--text);color:#17120a}
+.mode svg{width:20px;height:20px;flex:none}
+.result{display:none;align-items:center;gap:16px}
+.result b{display:block;font:400 24px/1.15 "Knewave",system-ui,sans-serif}
+.result span{font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.over .mode{display:none}.over .result{display:flex}
+.best,.tip{color:var(--muted);font-size:15px;text-align:center;line-height:1.35;text-wrap:balance}
+.best b{color:var(--text);font-variant-numeric:tabular-nums}
+.slide{display:none}
+.wrap.slides .slide{display:block}
+.wrap.slides .best{display:none}
+#overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,7,6,.78);z-index:5;padding:16px}
 #overlay.show{display:flex}
-#overlay.win{background:rgba(5,8,20,.25);backdrop-filter:none;-webkit-backdrop-filter:none;align-items:flex-end;padding-bottom:30px}
-.card{background:linear-gradient(160deg,#1c2448,#141a35);border:1px solid var(--line);border-radius:22px;padding:26px 24px;text-align:center;width:min(92vw,360px);box-shadow:0 30px 80px rgba(0,0,0,.6);animation:rise .3s ease-out}
-@keyframes rise{from{transform:translateY(20px);opacity:0}}
-.card .big{font-size:60px}
-.card h2{margin:6px 0;font-size:26px}
-.card p{color:var(--muted);margin:6px 0 18px}
-.btn{font:inherit;font-weight:750;font-size:16px;border:none;border-radius:14px;padding:12px 22px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),#5b8cff);box-shadow:0 6px 18px rgba(124,92,255,.4)}
-.btn.ghost{background:transparent;border:1px solid var(--line);box-shadow:none;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;width:min(92vw,400px);max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.card h2{margin:0 0 10px;font:400 28px/1.15 "Knewave",system-ui,sans-serif;color:var(--orange)}
+.card ul{margin:0 0 18px;padding-left:20px;font-size:17px;line-height:1.4}
+.card li{margin:7px 0}
+.btn{font-weight:700;font-size:17px;border:none;border-radius:10px;padding:12px 22px;cursor:pointer;color:#17120a;background:var(--orange);white-space:nowrap}
+.btn:hover{background:#ffbf4f}
 .confetti{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;z-index:6;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (max-width:600px){ .tip.long{display:none} .levels button{padding:7px 20px} }
+@media (max-height:700px){ .tip.long{display:none} }
+/* Phones on their side: controls on the left, board on the right */
 @media (orientation:landscape) and (max-height:760px) and (min-width:600px){
-  .wrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;grid-template-rows:auto auto auto auto auto auto 1fr;column-gap:18px;row-gap:10px;align-items:center;justify-items:center;height:100vh;height:100dvh;padding:8px 12px}
-  .wrap>.top{grid-column:1 / -1}
-  .wrap>h1,.wrap>.levels,.wrap>.hud,.wrap>.mode,.wrap>.best,.wrap>.tip{grid-column:1}
-  .wrap>.boardwrap{grid-column:2;grid-row:2 / span 6;align-self:center}
-  .tip{font-size:12px}
+  .wrap{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;gap:6px 14px;justify-items:center;align-content:start}
+  .wrap>*{grid-column:1}
+  .wrap>.top{grid-template-columns:1fr 1fr}
+  .top h1{grid-column:1/-1;grid-row:2;text-align:center;font-size:28px}
+  .wrap>.boardwrap{grid-column:2;grid-row:1/-1;height:calc(100dvh - 22px)}
+  .result{flex-direction:column;gap:8px;text-align:center}
 }
+@media (prefers-reduced-motion:reduce){ .shake,.c.mine,.c.f::after{animation:none} .c{transition-duration:.15s} }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap">
   <div class="top">
     <a class="back" href="https://jonniejett.github.io/">← Game Room</a>
+    <h1>Minesweeper</h1>
     <a class="back" href="#" onclick="showHelp();return false">How to play</a>
   </div>
-  <h1>Minesweeper</h1>
   <div class="levels" id="levels">
     <button data-l="easy" class="on">Easy</button>
     <button data-l="medium">Medium</button>
     <button data-l="hard">Hard</button>
   </div>
   <div class="hud">
-    <div class="stat"><small>Mines</small><span id="mines">010</span></div>
-    <button class="face" id="face" title="New game">🙂</button>
+    <div class="stat"><small>Mines</small><span id="mines">10</span></div>
+    <button class="face" id="face" title="New game" aria-label="New game"></button>
     <div class="stat"><small>Time</small><span id="time">0</span></div>
   </div>
-  <div class="boardwrap"><div id="board"></div></div>
-  <div class="mode" id="mode">
-    <button data-m="dig" class="on">⛏️ Dig</button>
-    <button data-m="flag">🚩 Flag</button>
+  <div class="boardwrap" id="boardwrap"><div id="board"></div></div>
+  <div class="dock">
+    <div class="mode" id="mode">
+      <button data-m="dig" class="on"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M20 2h6l4 4v6l-3 1-8-8ZM18 10l4 4-9 9-4-4ZM8 17l7 7-4 5-8 1 1-8Z"/></svg>Dig</button>
+      <button data-m="flag"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 3h3v26H8z" fill="currentColor"/><path d="M11 4 27 10.5 11 17Z" fill="#d2261f"/></svg>Flag</button>
+    </div>
+    <div class="result" id="result" role="status"></div>
   </div>
+  <div class="tip slide">Slide the board to see the rest</div>
   <div class="best" id="best"></div>
-  <div class="tip">📸 Every square you clear reveals more of a special photo. Win to see it all!</div>
-  <div class="tip">Tap to dig · Long-press (or right-click) to flag · Tap a number whose mines are all flagged to clear around it</div>
+  <div class="tip long">Every square you clear uncovers more of the picture. Win to see it all.</div>
 </div>
 <div id="overlay" onclick="if(event.target===this)hideOverlay()"><div class="card" id="card"></div></div>
 
@@ -114,7 +139,22 @@ h1{margin:0;font-size:clamp(26px,6vw,40px);font-weight:800;letter-spacing:.02em;
 const LEVELS={easy:{r:9,c:9,m:10,name:'Easy'},medium:{r:16,c:16,m:40,name:'Medium'},hard:{r:16,c:30,m:99,name:'Hard'}};
 const BEST_KEY='ms.best.v1';
 let level='easy', mode='dig', G=null, tick=null;
-const board=document.getElementById('board');
+const board=document.getElementById('board'), bwrap=document.getElementById('boardwrap'), wrap=document.getElementById('wrap');
+
+/* The podcast's three moods, plus a calm face between them */
+const FACES={
+  calm:   ['#f4efe6',"<circle cx='11' cy='13' r='2.2'/><circle cx='21' cy='13' r='2.2'/><path d='M10 20c3.5 3 8.500 3 12 0' fill='none' stroke='#17120a' stroke-width='2.2' stroke-linecap='round'/>"],
+  annoyed:['#f0a92e',"<path d='M7.500 11.500h7M17.500 11.500h7' stroke='#17120a' stroke-width='2.2' stroke-linecap='round'/><circle cx='11.500' cy='14.500' r='2'/><circle cx='21.500' cy='14.500' r='2'/><path d='M11 22l10-1.500' stroke='#17120a' stroke-width='2.2' stroke-linecap='round'/>"],
+  angry:  ['#e5352b',"<path d='M7 9l7 3.500M25 9l-7 3.500' stroke='#17120a' stroke-width='2.6' stroke-linecap='round'/><circle cx='11.500' cy='15' r='2.1'/><circle cx='20.500' cy='15' r='2.1'/><path d='M10 23.500c3-4 9-4 12 0' fill='none' stroke='#17120a' stroke-width='2.6' stroke-linecap='round'/>"],
+  amused: ['#7db135',"<path d='M8 13.500c1-2.500 5-2.500 6 0M18 13.500c1-2.500 5-2.500 6 0' fill='none' stroke='#17120a' stroke-width='2.2' stroke-linecap='round'/><path d='M8.500 18h15c0 4.500-3.500 7-7.500 7s-7.500-2.500-7.500-7Z'/>"]
+};
+function setFace(k){ const f=FACES[k]; document.getElementById('face').innerHTML=`<svg viewBox='0 0 32 32' fill='#17120a' aria-hidden='true'><circle cx='16' cy='16' r='15' fill='${f[0]}'/>${f[1]}</svg>`; }
+/* Run later, but only if that same game is still on the board */
+function later(fn,ms){ const g=G; setTimeout(()=>{ if(G===g) fn(); },ms); }
+function showResult(title,color,text,label){
+  document.getElementById('result').innerHTML=`<div><b style="color:${color}">${title}</b><span>${text}</span></div><button class="btn" onclick="newGame()">${label}</button>`;
+  wrap.classList.add('over');
+}
 
 function store(){ try{ return JSON.parse(localStorage.getItem(BEST_KEY))||{}; }catch(e){ return {}; } }
 function saveBest(b){ try{ localStorage.setItem(BEST_KEY,JSON.stringify(b)); }catch(e){} }
@@ -124,22 +164,22 @@ function newGame(){
   clearInterval(tick);
   const L=LEVELS[level];
   let rows=L.r, cols=L.c;
-  if(level==='hard'&&window.innerWidth<window.innerHeight){ rows=30; cols=16; } // tall board on phones
+  if(level==='hard'&&bwrap.clientWidth<bwrap.clientHeight){ rows=30; cols=16; } // tall board on phones
   G={rows,cols,mines:L.m,cells:Array.from({length:rows*cols},()=>({mine:false,adj:0,open:false,flag:false})),
      started:false,over:false,flags:0,opened:0,t0:0,time:0};
-  document.getElementById('face').textContent='🙂';
+  setFace('calm');
   document.getElementById('time').textContent='0';
-  board.classList.remove('won'); document.getElementById('overlay').classList.remove('win');
-  sizeBoard(); build(); updateHud(); showBest();
+  board.classList.remove('won','shake'); wrap.classList.remove('over');
+  build(); updateHud(); showBest(); sizeBoard();
+  bwrap.scrollTo((bwrap.scrollWidth-bwrap.clientWidth)/2,(bwrap.scrollHeight-bwrap.clientHeight)/2);
 }
 function sizeBoard(){
-  const side=matchMedia('(orientation:landscape) and (max-height:760px) and (min-width:600px)').matches;
-  const avail=side?window.innerWidth-360:Math.min(window.innerWidth-36,1400);
-  let availH;
-  if(side){availH=window.innerHeight-70}
-  else{const cur=board.offsetHeight||0;const extra=Math.max(200,document.querySelector('.wrap').offsetHeight-cur+16);availH=window.innerHeight-extra}
-  const size=Math.max(18,Math.min(72,Math.floor((avail-20)/G.cols)-1,Math.floor(availH/G.rows)-1));
-  document.documentElement.style.setProperty('--cell',size+'px');
+  // Fill the free space. Squares never get too small to tap: past that, the board slides instead.
+  const min=G.won?4:matchMedia('(pointer:coarse)').matches||innerWidth<600?32:24;
+  const fit=()=>Math.floor(Math.min((bwrap.clientWidth-8)/G.cols,(bwrap.clientHeight-8)/G.rows));
+  wrap.classList.remove('slides');
+  if(fit()<min) wrap.classList.add('slides');
+  document.documentElement.style.setProperty('--cell',Math.max(min,Math.min(64,fit()))+'px');
   board.style.gridTemplateColumns=`repeat(${G.cols},var(--cell))`;
 }
 function build(){
@@ -174,7 +214,7 @@ function draw(i){
   else if(c.flag){ el.classList.add('f'); el.setAttribute('aria-label','flag'); }
   else el.setAttribute('aria-label','hidden');
 }
-function updateHud(){ document.getElementById('mines').textContent=String(G.mines-G.flags).padStart(3,'0'); }
+function updateHud(){ document.getElementById('mines').textContent=G.mines-G.flags; }
 
 function dig(i){
   if(G.over) return;
@@ -208,14 +248,13 @@ function flag(i){
 }
 function lose(hit){
   G.over=true; clearInterval(tick); buzz([60,40,120]);
-  document.getElementById('face').textContent='💥';
+  setFace('angry');
   board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
   const mines=G.cells.map((c,i)=>i).filter(i=>G.cells[i].mine&&!G.cells[i].flag);
   mines.sort((a,b)=>dist(a,hit)-dist(b,hit));
-  mines.forEach((i,k)=>setTimeout(()=>{ const e=board.children[i]; e.className='c mine'+(i===hit?' hit':''); },i===hit?0:Math.min(40*k,1500)));
+  mines.forEach((i,k)=>later(()=>{ const e=board.children[i]; e.className='c mine'+(i===hit?' hit':''); },i===hit?0:Math.min(40*k,1500)));
   G.cells.forEach((c,i)=>{ if(c.flag&&!c.mine) board.children[i].className='c wrong'; });
-  setTimeout(()=>showOverlay(`<div class="big">💥</div><h2>Boom!</h2><p>You hit a mine after ${G.time}s. Try again?</p>
-    <button class="btn" onclick="hideOverlay();newGame()">Play again</button>`),Math.min(40*mines.length,1500)+600);
+  showResult('Boom!','#ff6f61',`You hit a mine after ${G.time}s.`,'Try again');
 }
 function dist(a,b){ const ar=Math.floor(a/G.cols),ac=a%G.cols,br=Math.floor(b/G.cols),bc=b%G.cols; return Math.hypot(ar-br,ac-bc); }
 function checkWin(){
@@ -224,22 +263,20 @@ function checkWin(){
   G.time=Math.max(1,Math.round((Date.now()-G.t0)/1000)); document.getElementById('time').textContent=G.time;
   G.cells.forEach((c,i)=>{ if(c.mine){ c.flag=true; board.children[i].className='c safe'; }});
   G.flags=G.mines; updateHud();
-  document.getElementById('face').textContent='😎'; buzz([30,40,30]);
+  setFace('amused'); buzz([30,40,30]);
   const b=store(), prev=b[level], record=!prev||G.time<prev;
   if(record){ b[level]=G.time; saveBest(b); }
   showBest();
-  setTimeout(()=>{ board.classList.add('won'); confetti(); },700);
-  setTimeout(()=>{ document.getElementById('overlay').classList.add('win'); showOverlay(`<div class="big">🏆</div><h2>You cleared it!</h2>
-    <p>${LEVELS[level].name} in <b style="color:#fff">${G.time}s</b>${record?' · New best time!':` · Best: ${prev}s`}</p>
-    <button class="btn" onclick="hideOverlay();newGame()">Play again</button>
-    <button class="btn ghost" onclick="hideOverlay()">See the picture</button>`); },3200);
+  showResult('You cleared it!','#9bd24b',`${LEVELS[level].name} in ${G.time}s. ${record?'New best time!':`Your best is ${prev}s.`}`,'Play again');
+  later(()=>{ G.won=true; board.classList.add('won'); sizeBoard(); confetti(); },700);
 }
 function showBest(){
   const b=store();
   document.getElementById('best').innerHTML='Best times: '+Object.keys(LEVELS).map(k=>`${LEVELS[k].name} <b>${b[k]?b[k]+'s':'—'}</b>`).join(' · ');
 }
 function confetti(){
-  const colors=['#7c5cff','#22d3ee','#34d399','#fbbf24','#f472b6','#60a5fa'];
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors=['#d2261f','#f0a92e','#7db135','#f4efe6'];
   for(let k=0;k<90;k++){
     const d=document.createElement('div'); d.className='confetti';
     d.style.left=Math.random()*100+'vw'; d.style.background=colors[k%colors.length];
@@ -250,13 +287,13 @@ function confetti(){
 function showOverlay(h){ document.getElementById('card').innerHTML=h; document.getElementById('overlay').classList.add('show'); }
 function hideOverlay(){ document.getElementById('overlay').classList.remove('show'); }
 function showHelp(){
-  showOverlay(`<div class="big">💣</div><h2>How to play</h2>
-  <p style="text-align:left">Clear every square that <b style="color:#fff">doesn't</b> hide a mine.<br><br>
-  🔢 A number tells you how many mines touch that square (including diagonals).<br><br>
-  ⛏️ <b style="color:#fff">Tap</b> a square to dig. Your first tap is always safe.<br>
-  🚩 <b style="color:#fff">Long-press</b>, right-click, or switch to Flag mode to mark a mine.<br>
-  ⚡ Tap a number whose mines are all flagged to clear the squares around it.</p>
-  <button class="btn" onclick="hideOverlay()">Let's go</button>`);
+  showOverlay(`<h2>How to play</h2>
+  <ul><li>Clear every square that doesn’t hide a mine. Your first tap is always safe.</li>
+  <li>A number tells you how many mines touch that square, including diagonals.</li>
+  <li>To mark a mine, press and hold, right-click, or switch to Flag.</li>
+  <li>Once a number’s mines are all flagged, tap the number to clear the squares around it.</li>
+  <li>Every square you clear uncovers more of the picture.</li></ul>
+  <button class="btn" onclick="hideOverlay()">Let’s go</button>`);
 }
 
 /* ---------- input: tap, long-press, right-click ---------- */
@@ -266,16 +303,16 @@ board.addEventListener('pointerdown',e=>{
   if(e.button===2) return;
   const i=+el.dataset.i;
   press={i,x:e.clientX,y:e.clientY,long:false,timer:setTimeout(()=>{ if(press){ press.long=true; flag(i); } },380)};
-  if(!G.cells[i].open) document.getElementById('face').textContent='😮';
+  if(!G.cells[i].open) setFace('annoyed');
 });
 board.addEventListener('pointermove',e=>{
-  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12){ clearTimeout(press.timer); press=null; if(!G.over) document.getElementById('face').textContent='🙂'; }
+  if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>12){ clearTimeout(press.timer); press=null; if(!G.over) setFace('calm'); }
 });
 function endPress(e,cancel){
   if(!press) return;
   clearTimeout(press.timer);
   const p=press; press=null;
-  if(!G.over) document.getElementById('face').textContent='🙂';
+  if(!G.over) setFace('calm');
   if(cancel||p.long) return;
   if(mode==='flag') flag(p.i); else dig(p.i);
 }
